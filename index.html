@@ -24,6 +24,10 @@
   .drop.over{border-color:var(--accent);background:var(--accent-soft)}
   .drop b{font-size:16px}
   .drop p{margin:6px 0 0;color:var(--sub);font-size:12px}
+  .drop.roster{cursor:default}
+  .pwrow{display:flex;gap:6px;justify-content:center;margin-top:10px}
+  .pwrow input{font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;width:180px}
+  .drop.roster.loaded .pwrow{display:none}
   .drop.roster.loaded{border-style:solid;border-color:var(--ok);background:var(--ok-soft)}
   .rates{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
   .rates label{font-size:13px;color:var(--sub);display:flex;flex-direction:column;gap:4px}
@@ -77,11 +81,14 @@
       <b>주문 엑셀을 여기로 끌어다 놓기</b>
       <p>여러 개 가능 · A열 판매채널 · X열 품목실결제가 / 한국어=원 · 일본어=엔 · 중국어·영문=달러</p>
     </label>
-    <label class="drop roster" id="rosterDrop">
-      <input type="file" id="rosterFile" accept=".xlsx,.xls" hidden>
-      <b id="rosterTitle">명단 파일 놓기 (처음 한 번)</b>
-      <p id="rosterMeta">정규·초급 이력 명단 + 직원 시트. 이 PC 브라우저에만 저장돼요.</p>
-    </label>
+    <div class="drop roster" id="rosterDrop">
+      <b id="rosterTitle">명단 잠금 해제</b>
+      <form id="pwForm" class="pwrow">
+        <input type="password" id="pw" placeholder="비밀번호" autocomplete="current-password">
+        <button class="primary" type="submit">열기</button>
+      </form>
+      <p id="rosterMeta">처음 한 번만 입력하면 이 PC 브라우저가 기억해요.</p>
+    </div>
   </div>
 
   <div class="card" style="margin-top:16px">
@@ -105,7 +112,7 @@
     <textarea id="report" readonly></textarea>
   </div>
 
-  <p class="privacy">주문 파일과 명단은 이 브라우저 안에서만 읽고 계산해요. 서버로 올라가지 않아요. 명단은 이 PC 브라우저 저장소에만 남고, 명단 칸의 "지우기"로 없앨 수 있어요. 환율은 open.er-api.com 기준이에요.</p>
+  <p class="privacy">주문 파일은 이 브라우저 안에서만 읽고 계산해요. 서버로 올라가지 않아요. 명단은 비밀번호로 잠겨 있고, 비밀번호는 이 PC 브라우저에만 기억돼요("이 PC에서 잠그기"로 지울 수 있어요). 환율은 open.er-api.com 기준이에요.</p>
 </div>
 
 <script>
@@ -167,27 +174,18 @@ async function loadRates(){
 /* ---------- 명단 ---------- */
 function isBeginner(cls){ return /초급|리마스터/.test(cls); }
 
-function parseRoster(buf){
-  const wb = XLSX.read(buf, {type:'array'});
-  const people = [], staff = [];
-  for(const sn of wb.SheetNames){
-    const aoa = XLSX.utils.sheet_to_json(wb.Sheets[sn], {header:1, raw:false, defval:''});
-    const h = (aoa[0]||[]).map(clean);
-    if(sn.includes('직원')){
-      const iN = h.findIndex(x=>/이름|성명/.test(x)), iP = h.findIndex(x=>/전화|번호|연락처/.test(x));
-      for(const r of aoa.slice(1)) if(r[iP]) staff.push({name:clean(r[iN]), phone:phone10(r[iP])});
-      continue;
-    }
-    const iS = h.indexOf('구분'), iN = h.findIndex(x=>/성명|이름/.test(x)), iC = h.findIndex(x=>/반명|반/.test(x)),
-          iP = h.findIndex(x=>/전화/.test(x)), iE = h.findIndex(x=>/이메일/.test(x));
-    if(iS<0 || iC<0) continue;
-    for(const r of aoa.slice(1)){
-      const p = {status:clean(r[iS]), name:clean(r[iN]), cls:clean(r[iC]), phone:phone10(r[iP]), email:mail(r[iE])};
-      if(p.name||p.phone||p.email) people.push(p);
-    }
-  }
-  if(!people.length) throw new Error('구분/성명/반명/전화/이메일 열이 있는 시트를 못 찾았어요');
-  return {people, staff, savedAt: new Date().toISOString()};
+// 명단은 roster.enc.json 에 비밀번호(AES-GCM, PBKDF2)로 잠겨 있어요. 만드는 법: sales-report-tools/make_roster_enc.py
+const b64d = s => Uint8Array.from(atob(s), c=>c.charCodeAt(0));
+async function unlockRoster(pw){
+  const enc = await (await fetch('roster.enc.json', {cache:'no-cache'})).json();
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({name:'PBKDF2', salt:b64d(enc.salt), iterations:enc.iter, hash:'SHA-256'},
+                                            base, {name:'AES-GCM', length:256}, false, ['decrypt']);
+  const plain = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64d(enc.iv)}, key, b64d(enc.data)); // 비번 틀리면 여기서 실패
+  const text = await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  const d = JSON.parse(text);
+  return { people: d.people.map(([status,name,cls,phone,email])=>({status,name,cls,phone,email})),
+           staff: d.staff, savedAt: d.savedAt };
 }
 
 function buildIndex(){
@@ -197,7 +195,7 @@ function buildIndex(){
     if(p.phone){ if(!byPhone.has(p.phone)) byPhone.set(p.phone,[]); byPhone.get(p.phone).push(i); }
     if(p.email){ if(!byMail.has(p.email)) byMail.set(p.email,[]); byMail.get(p.email).push(i); }
   });
-  return {byPhone, byMail, staff: new Set(roster.staff.map(s=>s.phone).filter(Boolean))};
+  return {byPhone, byMail, staff: new Set(roster.staff.filter(Boolean))};
 }
 let IDX = null;
 
@@ -223,30 +221,38 @@ function classify(buyer){
   return {seg:'cancel', classes};
 }
 
-function loadSavedRoster(){
-  try{ const s = localStorage.getItem('salesRoster'); if(s) roster = JSON.parse(s); }catch(e){}
-  IDX = buildIndex(); showRoster();
+const PW_KEY = 'salesRosterPw';
+async function tryUnlock(pw, remember){
+  $('rosterMeta').textContent = '여는 중…';
+  try{
+    roster = await unlockRoster(pw);
+    if(remember) localStorage.setItem(PW_KEY, pw);
+  }catch(e){
+    roster = null;
+    if(remember===false) localStorage.removeItem(PW_KEY);
+    $('rosterMeta').textContent = e.name==='OperationError' ? '비밀번호가 달라요.' : '명단을 못 불러왔어요: '+e.message;
+  }
+  IDX = buildIndex(); showRoster(roster ? null : $('rosterMeta').textContent); render();
 }
-function showRoster(){
+function showRoster(msg){
   const d = $('rosterDrop');
   if(roster){
     d.classList.add('loaded');
-    $('rosterTitle').textContent = `명단 저장됨 · ${fmt(roster.people.length)}행 · 직원 ${roster.staff.length}명`;
-    $('rosterMeta').innerHTML = `${new Date(roster.savedAt).toLocaleDateString('ko-KR')} 저장 · 새 명단을 놓으면 바뀌어요 <button class="small" id="rosterClear">지우기</button>`;
-    $('rosterClear').onclick = ev=>{ ev.preventDefault(); ev.stopPropagation(); localStorage.removeItem('salesRoster'); roster=null; IDX=null; showRoster(); render(); };
+    $('rosterTitle').textContent = `명단 열림 · ${fmt(roster.people.length)}행 · 직원 ${roster.staff.length}명`;
+    $('rosterMeta').innerHTML = `${roster.savedAt} 기준 명단 · <button class="small" id="rosterLock">이 PC에서 잠그기</button>`;
+    $('rosterLock').onclick = ()=>{ localStorage.removeItem(PW_KEY); roster=null; IDX=null; showRoster(); render(); };
   }else{
     d.classList.remove('loaded');
-    $('rosterTitle').textContent = '명단 파일 놓기 (처음 한 번)';
-    $('rosterMeta').textContent = '정규·초급 이력 명단 + 직원 시트. 이 PC 브라우저에만 저장돼요.';
+    $('rosterTitle').textContent = '명단 잠금 해제';
+    $('rosterMeta').textContent = msg || '처음 한 번만 입력하면 이 PC 브라우저가 기억해요.';
   }
 }
-async function handleRoster(file){
-  try{
-    roster = parseRoster(await file.arrayBuffer());
-    try{ localStorage.setItem('salesRoster', JSON.stringify(roster)); }catch(e){ alert('브라우저 저장 공간이 부족해서 이번 창에서만 써요.'); }
-    IDX = buildIndex(); showRoster(); render();
-  }catch(e){ alert('명단 파일을 못 읽었어요: '+e.message); }
+function initRoster(){
+  localStorage.removeItem('salesRoster'); // 예전 방식(명단 원본 저장) 흔적 지우기
+  const pw = localStorage.getItem(PW_KEY);
+  if(pw) tryUnlock(pw, false); else showRoster();
 }
+$('pwForm').addEventListener('submit', ev=>{ ev.preventDefault(); const pw=$('pw').value.trim(); if(pw){ $('pw').value=''; tryUnlock(pw, true); } });
 
 /* ---------- 주문 파일 ---------- */
 function parseSheet(buf){
@@ -494,14 +500,12 @@ function wireDrop(el, onFiles){
   el.addEventListener('drop', ev=>onFiles(ev.dataTransfer.files));
 }
 wireDrop($('drop'), handle);
-wireDrop($('rosterDrop'), fl=>fl[0]&&handleRoster(fl[0]));
 $('file').addEventListener('change', ev=>{handle(ev.target.files); ev.target.value='';});
-$('rosterFile').addEventListener('change', ev=>{ev.target.files[0]&&handleRoster(ev.target.files[0]); ev.target.value='';});
 ['usd','jpy'].forEach(id=>$(id).addEventListener('input', render));
 ['optPlaylist','optCancel','optAddon'].forEach(id=>$(id).addEventListener('change', render));
 $('refresh').onclick = loadRates;
 $('copy').onclick = async ()=>{ await navigator.clipboard.writeText($('report').value); $('copy').textContent='복사됨'; setTimeout(()=>$('copy').textContent='복사',1200); };
-loadSavedRoster();
+initRoster();
 loadRates();
 </script>
 </body>
