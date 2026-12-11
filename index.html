@@ -8,63 +8,81 @@
 <style>
   :root{
     --bg:#f5f6f8; --card:#fff; --ink:#1b1d22; --sub:#6b7180; --line:#e4e6eb;
-    --accent:#2f5bea; --accent-soft:#eaf0ff; --warn:#b45309; --warn-soft:#fff6e6;
+    --accent:#2f5bea; --accent-soft:#eaf0ff; --warn:#b45309; --warn-soft:#fff6e6; --ok:#2b8a3e; --ok-soft:#ebfbee;
     --kr:#2f5bea; --jp:#d9480f; --cn:#c92a2a; --us:#2b8a3e;
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.5}
-  .wrap{max-width:1040px;margin:0 auto;padding:32px 20px 80px}
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 20px 80px}
   h1{font-size:24px;margin:0 0 4px}
+  h3{font-size:15px;margin:18px 0 6px}
   .lead{color:var(--sub);margin:0 0 24px;font-size:14px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
-  .drop{display:block;border:2px dashed #c3c8d4;border-radius:14px;background:#fff;padding:36px 20px;text-align:center;cursor:pointer;transition:.15s}
+  .drops{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+  @media(max-width:720px){.drops{grid-template-columns:1fr}}
+  .drop{display:block;border:2px dashed #c3c8d4;border-radius:14px;background:#fff;padding:30px 18px;text-align:center;cursor:pointer;transition:.15s}
   .drop.over{border-color:var(--accent);background:var(--accent-soft)}
-  .drop b{font-size:17px}
-  .drop p{margin:6px 0 0;color:var(--sub);font-size:13px}
+  .drop b{font-size:16px}
+  .drop p{margin:6px 0 0;color:var(--sub);font-size:12px}
+  .drop.roster.loaded{border-style:solid;border-color:var(--ok);background:var(--ok-soft)}
   .rates{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
   .rates label{font-size:13px;color:var(--sub);display:flex;flex-direction:column;gap:4px}
   .rates input{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;width:150px}
-  .rates .meta{font-size:12px;color:var(--sub)}
+  .meta{font-size:12px;color:var(--sub)}
   button{font:inherit;font-size:14px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 14px;cursor:pointer}
   button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-  button:hover{filter:brightness(.97)}
+  button.small{font-size:12px;padding:4px 10px}
   .opts{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin-top:14px}
   .grand{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
   .grand .num{font-size:32px;font-weight:700;font-variant-numeric:tabular-nums}
   .grand .lbl{color:var(--sub);font-size:13px}
   .file-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:12px}
-  .file-head h2{font-size:17px;margin:0}
+  .file-head h2{font-size:17px;margin:0;word-break:break-all}
   .file-head .total{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
-  .file-meta{font-size:12px;color:var(--sub)}
-  .chans{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+  .chans{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
   .chan{border:1px solid var(--line);border-radius:10px;padding:12px 14px;border-left:4px solid var(--c)}
   .chan .name{font-size:13px;color:var(--sub)}
   .chan .krw{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
   .chan .orig{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
-  details{margin-top:12px}
-  summary{cursor:pointer;font-size:14px;color:var(--accent)}
-  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
-  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px;border-bottom:1px solid var(--line)}
+  .tab{border:none;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 12px;color:var(--sub)}
+  .tab.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+  .pane{display:none;padding-top:10px}
+  .pane.on{display:block}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--sub);font-weight:500;background:#fafbfc}
   td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  tr.sum td{font-weight:700;border-top:2px solid var(--line)}
+  .bar{height:10px;background:var(--accent);border-radius:3px;min-width:2px}
+  .who{font-size:12px;color:var(--sub)}
   .notes{margin-top:12px;display:flex;flex-direction:column;gap:6px}
   .note{font-size:13px;background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:8px 12px}
   .note.info{background:var(--accent-soft);color:#1e3a8a}
-  textarea{width:100%;min-height:220px;font:13px/1.6 ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:8px;padding:12px}
+  textarea{width:100%;min-height:240px;font:13px/1.6 ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:8px;padding:12px}
   .privacy{font-size:12px;color:var(--sub);margin-top:24px;text-align:center}
   .hidden{display:none}
   .row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
+  details summary{cursor:pointer;color:var(--accent);font-size:13px;margin-top:6px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>강의 매출 정리기</h1>
-  <p class="lead">아임웹 주문내역 엑셀(기본_양식)을 놓으면 판매채널 국가별로 매출을 정리해요. 파일 여러 개를 한 번에 놓아도 돼요.</p>
+  <p class="lead">아임웹 주문내역 엑셀(기본_양식)을 놓으면 국가별 매출, 구매자 구분, 할인 유형, 일자별 매출까지 정리해요.</p>
 
-  <label class="drop" id="drop">
-    <input type="file" id="file" accept=".xlsx,.xls,.csv" multiple hidden>
-    <b>엑셀 파일을 여기로 끌어다 놓거나 클릭해서 선택</b>
-    <p>A열 판매채널 · X열 품목실결제가 기준 / 한국어=원 · 일본어=엔 · 중국어·영문=달러</p>
-  </label>
+  <div class="drops">
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept=".xlsx,.xls,.csv" multiple hidden>
+      <b>주문 엑셀을 여기로 끌어다 놓기</b>
+      <p>여러 개 가능 · A열 판매채널 · X열 품목실결제가 / 한국어=원 · 일본어=엔 · 중국어·영문=달러</p>
+    </label>
+    <label class="drop roster" id="rosterDrop">
+      <input type="file" id="rosterFile" accept=".xlsx,.xls" hidden>
+      <b id="rosterTitle">명단 파일 놓기 (처음 한 번)</b>
+      <p id="rosterMeta">정규·초급 이력 명단 + 직원 시트. 이 PC 브라우저에만 저장돼요.</p>
+    </label>
+  </div>
 
   <div class="card" style="margin-top:16px">
     <div class="rates">
@@ -87,7 +105,7 @@
     <textarea id="report" readonly></textarea>
   </div>
 
-  <p class="privacy">파일은 이 브라우저 안에서만 읽고 계산해요. 어디에도 업로드되거나 저장되지 않아요. 환율은 open.er-api.com 기준이고 직접 고쳐 넣을 수 있어요.</p>
+  <p class="privacy">주문 파일과 명단은 이 브라우저 안에서만 읽고 계산해요. 서버로 올라가지 않아요. 명단은 이 PC 브라우저 저장소에만 남고, 명단 칸의 "지우기"로 없앨 수 있어요. 환율은 open.er-api.com 기준이에요.</p>
 </div>
 
 <script>
@@ -99,16 +117,34 @@ const CHANNELS = {
 };
 const ORDER = ['감성사운드','カムソンサウンド','感性声音','Gamsung Sound'];
 const PLAYLIST_KRW = 99000;
-const COLS = { channel:['판매채널',0], orderNo:['주문번호',1], status:['주문상태',2], name:['주문자 이름',8],
-  email:['주문자 이메일',9], phone:['주문자 번호',10], product:['상품명',17], option:['옵션명',18], paid:['품목실결제가',23],
+// 구매자 구분 (위에서부터 우선)
+const SEGMENTS = [
+  {key:'staff',   label:'직원'},
+  {key:'regNow',  label:'현 수강 정규생'},
+  {key:'regGrad', label:'정규 졸업생'},
+  {key:'begNow',  label:'초급 수강 중 (정규 이력 없음)'},
+  {key:'begGrad', label:'초급 수료 (정규 이력 없음)'},
+  {key:'cancel',  label:'해지 이력만'},
+  {key:'check',   label:'명단 일부 일치 (확인 필요)'},
+  {key:'new',     label:'신규 (명단에 없음)'},
+];
+const COLS = { channel:['판매채널',0], orderNo:['주문번호',1], status:['주문상태',2], itemsTotal:['총 품목합계금액',3],
+  name:['주문자 이름',8], email:['주문자 이메일',9], phone:['주문자 번호',10], qty:['구매수량',16],
+  product:['상품명',17], option:['옵션명',18], price:['판매가',19], paid:['품목실결제가',23],
   cancel1:['취소사유',32], cancel2:['반품사유',33], cancel3:['취소상세사유',34], cancel4:['반품 상세사유',35], date:['주문일',36] };
 
-const files = []; // {name, rows}
+const files = [];
+let roster = null; // {people:[{status,name,cls,phone,email}], staff:[{name,phone}], savedAt}
 const $ = id => document.getElementById(id);
 
 function fmt(n, d=0){ return Number(n).toLocaleString('ko-KR',{minimumFractionDigits:d, maximumFractionDigits:d}); }
-function fmtOrig(n, cur){ return cur==='USD' ? fmt(n, Number.isInteger(n)?0:2) : fmt(n); }
+function fmtOrig(n, cur){ return cur==='USD' ? fmt(n, Number.isInteger(Math.round(n*100)/100)?0:2) : fmt(n); }
+function won(n){ return fmt(Math.round(n))+'원'; }
 function clean(s){ return String(s ?? '').replace(/ /g,' ').trim(); }
+function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function phone10(p){ const d=String(p||'').replace(/\D/g,''); return d.length>=9 ? d.slice(-10) : ''; }
+function mail(e){ return clean(e).toLowerCase(); }
+function nm(n){ return clean(n).replace(/\s+/g,'').toLowerCase(); }
 
 function rate(cur){
   if(cur==='KRW') return 1;
@@ -119,38 +155,117 @@ function rate(cur){
 async function loadRates(){
   $('rateMeta').textContent = '환율 불러오는 중…';
   try{
-    const r = await fetch('https://open.er-api.com/v6/latest/USD');
-    const d = await r.json();
+    const d = await (await fetch('https://open.er-api.com/v6/latest/USD')).json();
     const krw = d.rates.KRW, jpy = d.rates.JPY;
     $('usd').value = krw.toFixed(2);
     $('jpy').value = (krw/jpy*100).toFixed(2);
-    const t = new Date(d.time_last_update_unix*1000);
-    $('rateMeta').textContent = `기준: ${t.toLocaleString('ko-KR')} (open.er-api.com)`;
-  }catch(e){
-    $('rateMeta').textContent = '환율을 못 불러왔어요. 직접 입력해 주세요.';
-  }
+    $('rateMeta').textContent = `기준: ${new Date(d.time_last_update_unix*1000).toLocaleString('ko-KR')} (open.er-api.com)`;
+  }catch(e){ $('rateMeta').textContent = '환율을 못 불러왔어요. 직접 입력해 주세요.'; }
   render();
 }
 
+/* ---------- 명단 ---------- */
+function isBeginner(cls){ return /초급|리마스터/.test(cls); }
+
+function parseRoster(buf){
+  const wb = XLSX.read(buf, {type:'array'});
+  const people = [], staff = [];
+  for(const sn of wb.SheetNames){
+    const aoa = XLSX.utils.sheet_to_json(wb.Sheets[sn], {header:1, raw:false, defval:''});
+    const h = (aoa[0]||[]).map(clean);
+    if(sn.includes('직원')){
+      const iN = h.findIndex(x=>/이름|성명/.test(x)), iP = h.findIndex(x=>/전화|번호|연락처/.test(x));
+      for(const r of aoa.slice(1)) if(r[iP]) staff.push({name:clean(r[iN]), phone:phone10(r[iP])});
+      continue;
+    }
+    const iS = h.indexOf('구분'), iN = h.findIndex(x=>/성명|이름/.test(x)), iC = h.findIndex(x=>/반명|반/.test(x)),
+          iP = h.findIndex(x=>/전화/.test(x)), iE = h.findIndex(x=>/이메일/.test(x));
+    if(iS<0 || iC<0) continue;
+    for(const r of aoa.slice(1)){
+      const p = {status:clean(r[iS]), name:clean(r[iN]), cls:clean(r[iC]), phone:phone10(r[iP]), email:mail(r[iE])};
+      if(p.name||p.phone||p.email) people.push(p);
+    }
+  }
+  if(!people.length) throw new Error('구분/성명/반명/전화/이메일 열이 있는 시트를 못 찾았어요');
+  return {people, staff, savedAt: new Date().toISOString()};
+}
+
+function buildIndex(){
+  if(!roster) return null;
+  const byPhone = new Map(), byMail = new Map();
+  roster.people.forEach((p,i)=>{
+    if(p.phone){ if(!byPhone.has(p.phone)) byPhone.set(p.phone,[]); byPhone.get(p.phone).push(i); }
+    if(p.email){ if(!byMail.has(p.email)) byMail.set(p.email,[]); byMail.get(p.email).push(i); }
+  });
+  return {byPhone, byMail, staff: new Set(roster.staff.map(s=>s.phone).filter(Boolean))};
+}
+let IDX = null;
+
+// 동일인: 전화+이메일 둘 다 일치 / 한쪽만 맞으면 이름도 같을 때만
+function classify(buyer){
+  if(!IDX) return {seg:null};
+  const ph = phone10(buyer.phone), em = mail(buyer.email), n = nm(buyer.name);
+  if(ph && IDX.staff.has(ph)) return {seg:'staff', classes:[]};
+  const cand = new Set([...(ph&&IDX.byPhone.get(ph))||[], ...(em&&IDX.byMail.get(em))||[]]);
+  const ok = [], partial = [];
+  for(const i of cand){
+    const p = roster.people[i];
+    const mp = ph && p.phone===ph, me = em && p.email===em;
+    if((mp && me) || ((mp||me) && nm(p.name)===n)) ok.push(p); else partial.push(p);
+  }
+  if(!ok.length) return partial.length ? {seg:'check', classes:partial.map(p=>`${p.name} ${p.cls}(${p.status})`)} : {seg:'new', classes:[]};
+  const reg = ok.filter(p=>!isBeginner(p.cls)), beg = ok.filter(p=>isBeginner(p.cls));
+  const classes = ok.map(p=>`${p.cls}(${p.status})`);
+  if(reg.some(p=>p.status==='수강')) return {seg:'regNow', classes};
+  if(reg.some(p=>p.status==='졸업')) return {seg:'regGrad', classes};
+  if(beg.some(p=>p.status==='수강')) return {seg:'begNow', classes};
+  if(beg.some(p=>p.status==='졸업')) return {seg:'begGrad', classes};
+  return {seg:'cancel', classes};
+}
+
+function loadSavedRoster(){
+  try{ const s = localStorage.getItem('salesRoster'); if(s) roster = JSON.parse(s); }catch(e){}
+  IDX = buildIndex(); showRoster();
+}
+function showRoster(){
+  const d = $('rosterDrop');
+  if(roster){
+    d.classList.add('loaded');
+    $('rosterTitle').textContent = `명단 저장됨 · ${fmt(roster.people.length)}행 · 직원 ${roster.staff.length}명`;
+    $('rosterMeta').innerHTML = `${new Date(roster.savedAt).toLocaleDateString('ko-KR')} 저장 · 새 명단을 놓으면 바뀌어요 <button class="small" id="rosterClear">지우기</button>`;
+    $('rosterClear').onclick = ev=>{ ev.preventDefault(); ev.stopPropagation(); localStorage.removeItem('salesRoster'); roster=null; IDX=null; showRoster(); render(); };
+  }else{
+    d.classList.remove('loaded');
+    $('rosterTitle').textContent = '명단 파일 놓기 (처음 한 번)';
+    $('rosterMeta').textContent = '정규·초급 이력 명단 + 직원 시트. 이 PC 브라우저에만 저장돼요.';
+  }
+}
+async function handleRoster(file){
+  try{
+    roster = parseRoster(await file.arrayBuffer());
+    try{ localStorage.setItem('salesRoster', JSON.stringify(roster)); }catch(e){ alert('브라우저 저장 공간이 부족해서 이번 창에서만 써요.'); }
+    IDX = buildIndex(); showRoster(); render();
+  }catch(e){ alert('명단 파일을 못 읽었어요: '+e.message); }
+}
+
+/* ---------- 주문 파일 ---------- */
 function parseSheet(buf){
-  const wb = XLSX.read(buf, {type:'array', cellDates:false});
+  const wb = XLSX.read(buf, {type:'array'});
   const ws = wb.Sheets[wb.SheetNames[0]];
   const aoa = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:null});
   const header = (aoa[0]||[]).map(clean);
   const idx = {};
-  for(const [k,[h,fallback]] of Object.entries(COLS)){
-    const i = header.indexOf(h);
-    idx[k] = i>=0 ? i : fallback;
-  }
+  for(const [k,[h,fb]] of Object.entries(COLS)){ const i = header.indexOf(h); idx[k] = i>=0 ? i : fb; }
+  const num = v => parseFloat(String(v??0).replace(/,/g,''))||0;
   const rows = [];
   for(const r of aoa.slice(1)){
-    if(!r || r[idx.channel]==null || clean(r[idx.channel])==='') continue;
+    if(!r || clean(r[idx.channel])==='') continue;
     const g = k => r[idx[k]];
     rows.push({
       channel: clean(g('channel')), orderNo: clean(g('orderNo')), status: clean(g('status')),
       name: clean(g('name')), email: clean(g('email')), phone: clean(g('phone')),
       product: clean(g('product')), option: clean(g('option')),
-      paid: parseFloat(String(g('paid')??0).replace(/,/g,''))||0,
+      paid: num(g('paid')), price: num(g('price')), qty: num(g('qty'))||1, itemsTotal: num(g('itemsTotal')),
       cancel: [g('cancel1'),g('cancel2'),g('cancel3'),g('cancel4')].map(clean).filter(Boolean).join(' / '),
       date: typeof g('date')==='number' ? XLSX.SSF.format('yyyy-mm-dd hh:mm', g('date')) : clean(g('date')),
     });
@@ -159,46 +274,144 @@ function parseSheet(buf){
 }
 
 function addonOf(option){
-  // e.g. "(+10,000円)", "(+10,000원)", "(+$20)"
   const m = option.match(/\(\s*\+\s*\$?\s*([\d,\.]+)\s*(円|엔|원|달러|USD)?\s*\)/);
   return m ? parseFloat(m[1].replace(/,/g,'')) : 0;
+}
+function discountType(product){
+  const m = product.match(/^\s*\[([^\]]+)\]/);
+  if(m) return m[1].trim();
+  if(/\(비공개\)|전용\]/.test(product)) return '비공개·개인 전용';
+  if(/2026 Season/i.test(product)) return '2026 Season 상품';
+  return '일반 상품';
 }
 
 function analyze(rows){
   const optPl = $('optPlaylist').checked, optCancel = $('optCancel').checked, optAddon = $('optAddon').checked;
-  const ch = {}; const notes = []; const unknown = {};
-  const cancelled = [], playlist = [], addons = [];
-  const people = new Map(); const status = {};
-  let dmin = null, dmax = null;
+  const ch = {}, unknown = {}, cancelled = [], playlist = [], addons = [];
+  const buyers = new Map(); // key -> {name, phone, email, rows:[], krw, seg, classes}
+  const kept = [];
   for(const r of rows){
     const info = CHANNELS[r.channel];
     if(!info){ unknown[r.channel]=(unknown[r.channel]||0)+1; continue; }
     if(r.cancel){ cancelled.push(r); if(optCancel) continue; }
-    const c = ch[r.channel] ??= {items:0, orig:0, playlist:0, addonOrig:0, products:{}};
     let amt = r.paid;
     const add = addonOf(r.option);
-    if(add){ addons.push({...r, add}); if(optAddon){ amt -= add; c.addonOrig += add; } }
-    c.items++; c.orig += amt;
-    const p = c.products[r.product] ??= {items:0, orig:0};
-    p.items++; p.orig += amt;
-    if(r.option.includes('플레이리스트')){ playlist.push(r); if(optPl) c.playlist++; }
-    const key = (r.name+'|'+(r.phone||r.email)).toLowerCase();
-    people.set(key, (people.get(key)||0)+1);
-    status[r.status||'(없음)'] = (status[r.status||'(없음)']||0)+1;
-    if(r.date){ if(!dmin||r.date<dmin) dmin=r.date; if(!dmax||r.date>dmax) dmax=r.date; }
+    if(add){ addons.push({...r, add}); if(optAddon) amt -= add; }
+    const pl = r.option.includes('플레이리스트');
+    if(pl) playlist.push(r);
+    r.amt = amt;
+    r.krw = amt*rate(info.cur) - (pl&&optPl ? PLAYLIST_KRW : 0);
+    r.bundle = r.itemsTotal > r.price*r.qty + 0.5;
+    const c = ch[r.channel] ??= {items:0, orig:0, krw:0, playlist:0, products:{}};
+    c.items++; c.orig += amt; c.krw += r.krw; if(pl&&optPl) c.playlist++;
+    const p = c.products[r.product] ??= {items:0, orig:0, krw:0}; p.items++; p.orig += amt; p.krw += r.krw;
+    const key = phone10(r.phone) || mail(r.email) || nm(r.name);
+    const b = buyers.get(key) ?? {name:r.name, phone:r.phone, email:r.email, rows:[], krw:0};
+    b.rows.push(r); b.krw += r.krw; buyers.set(key, b);
+    kept.push(r);
   }
-  let total = 0;
-  for(const [k,c] of Object.entries(ch)){
-    c.krw = c.orig * rate(CHANNELS[k].cur) - c.playlist*PLAYLIST_KRW;
-    total += c.krw;
+  const total = Object.values(ch).reduce((s,c)=>s+c.krw,0);
+
+  // 구매자 구분
+  const seg = {};
+  for(const b of buyers.values()){
+    const cl = classify(b); b.seg = cl.seg; b.classes = cl.classes||[];
+    if(!b.seg) continue;
+    const s = seg[b.seg] ??= {people:0, items:0, krw:0, byCh:{}, list:[]};
+    s.people++; s.items += b.rows.length; s.krw += b.krw; s.list.push(b);
+    for(const r of b.rows) s.byCh[r.channel] = (s.byCh[r.channel]||0) + r.krw;
   }
-  const repeat = [...people.values()].filter(v=>v>1).length;
+
+  // 할인 유형
+  const disc = {};
+  for(const r of kept){
+    const k = discountType(r.product);
+    const d = disc[k] ??= {items:0, krw:0, ch:new Set()}; d.items++; d.krw += r.krw; d.ch.add(CHANNELS[r.channel].label);
+  }
+
+  // 일자별
+  const daily = {};
+  for(const r of kept){ const d = (r.date||'').slice(0,10)||'(날짜 없음)'; const x = daily[d] ??= {items:0, krw:0}; x.items++; x.krw += r.krw; }
+
+  // 분납·재결제 / 묶음
+  const repeatBuyers = [...buyers.values()].filter(b=>b.rows.length>1);
+  let repeatKrw = 0, repeatItems = 0;
+  for(const b of repeatBuyers){
+    const sorted = [...b.rows].sort((a,c)=>a.date<c.date?-1:1);
+    for(const r of sorted.slice(1)){ repeatKrw += r.krw; repeatItems++; }
+  }
+  const bundles = kept.filter(r=>r.bundle);
+
+  const status = {}; let dmin=null, dmax=null;
+  for(const r of kept){ status[r.status||'(없음)']=(status[r.status||'(없음)']||0)+1; if(r.date){ if(!dmin||r.date<dmin)dmin=r.date; if(!dmax||r.date>dmax)dmax=r.date; } }
+
+  const notes = [];
   if(Object.keys(unknown).length) notes.push({t:'warn', s:'정의 안 된 판매채널은 합산에서 뺐어요: '+Object.entries(unknown).map(([k,v])=>`${k} ${v}건`).join(', ')});
   if(cancelled.length) notes.push({t:'warn', s:`취소·반품 사유가 적힌 행 ${cancelled.length}건 (${optCancel?'합산에서 뺌':'합산에 포함됨'}): `+cancelled.map(r=>`${r.name} ${fmtOrig(r.paid)}`).join(', ')});
   if(playlist.length) notes.push({t:'info', s:`AI 플레이리스트반 옵션 ${playlist.length}건 (${optPl?'건당 99,000원 차감':'차감 안 함'}): `+playlist.map(r=>r.name).join(', ')});
   if(addons.length) notes.push({t:'info', s:`옵션 추가금 있는 주문 ${addons.length}건 (${optAddon?'추가금 뺌':'합산에 포함됨'}): `+addons.map(r=>`${r.name} +${fmt(r.add)}`).join(', ')});
-  if(repeat) notes.push({t:'info', s:`같은 사람이 두 번 이상 결제한 경우 ${repeat}명 (분납·재구매일 수 있어요). 결제 건은 전부 합산했어요.`});
-  return {ch, total, notes, people: people.size, status, dmin, dmax, items: rows.length};
+  if(!IDX) notes.push({t:'info', s:'명단 파일을 놓으면 구매자 구분(현 수강 정규생·졸업생·초급·신규 등)이 나와요.'});
+
+  return {ch, total, seg, disc, daily, repeatBuyers, repeatKrw, repeatItems, bundles, status, dmin, dmax,
+          items: kept.length, people: buyers.size, notes};
+}
+
+/* ---------- 화면 ---------- */
+function segTable(a){
+  if(!IDX) return `<p class="meta">명단 파일을 놓으면 여기에 구매자 구분이 나와요.</p>`;
+  const chs = ORDER.filter(k=>a.ch[k]);
+  let h = `<table><tr><th>구분</th><th class="n">인원</th><th class="n">건수</th>${chs.map(k=>`<th class="n">${CHANNELS[k].label}</th>`).join('')}<th class="n">합계</th><th class="n">비중</th><th class="n">1인당</th></tr>`;
+  for(const s of SEGMENTS){
+    const x = a.seg[s.key]; if(!x) continue;
+    h += `<tr><td>${s.label}</td><td class="n">${x.people}명</td><td class="n">${x.items}</td>${chs.map(k=>`<td class="n">${x.byCh[k]?won(x.byCh[k]):'-'}</td>`).join('')}<td class="n">${won(x.krw)}</td><td class="n">${a.total?(x.krw/a.total*100).toFixed(1):0}%</td><td class="n">${won(x.krw/x.people)}</td></tr>`;
+  }
+  h += `<tr class="sum"><td>합계</td><td class="n">${a.people}명</td><td class="n">${a.items}</td>${chs.map(k=>`<td class="n">${won(a.ch[k].krw)}</td>`).join('')}<td class="n">${won(a.total)}</td><td class="n">100%</td><td class="n">${won(a.total/(a.people||1))}</td></tr></table>`;
+  for(const s of SEGMENTS){
+    const x = a.seg[s.key]; if(!x) continue;
+    h += `<details><summary>${s.label} ${x.people}명 보기</summary><table><tr><th>이름</th><th>국가</th><th class="n">결제</th><th>명단 이력</th></tr>${
+      x.list.sort((p,q)=>q.krw-p.krw).map(b=>`<tr><td>${esc(b.name)}</td><td>${[...new Set(b.rows.map(r=>CHANNELS[r.channel].label))].join(',')}</td><td class="n">${won(b.krw)}${b.rows.length>1?` (${b.rows.length}건)`:''}</td><td class="who">${esc(b.classes.join(', '))}</td></tr>`).join('')}</table></details>`;
+  }
+  return h;
+}
+
+function discTable(a){
+  const list = Object.entries(a.disc).sort((x,y)=>y[1].krw-x[1].krw);
+  return `<table><tr><th>할인 유형 (상품명 대괄호)</th><th>국가</th><th class="n">건수</th><th class="n">매출</th><th class="n">비중</th><th class="n">건당</th></tr>${
+    list.map(([k,d])=>`<tr><td>${esc(k)}</td><td>${[...d.ch].join(', ')}</td><td class="n">${d.items}</td><td class="n">${won(d.krw)}</td><td class="n">${(d.krw/a.total*100).toFixed(1)}%</td><td class="n">${won(d.krw/d.items)}</td></tr>`).join('')}</table>
+    <p class="meta">대괄호가 없는 상품은 "일반 상품"이에요. 등급·쿠폰 할인은 상품명에 안 나와서 여기선 안 나눠져요.</p>`;
+}
+
+function dailyTable(a){
+  const days = Object.entries(a.daily).sort((x,y)=>x[0]<y[0]?-1:1);
+  const max = Math.max(...days.map(d=>d[1].krw), 1);
+  let acc = 0;
+  return `<table><tr><th>날짜</th><th class="n">건수</th><th class="n">매출</th><th style="width:40%"></th><th class="n">누적</th></tr>${
+    days.map(([d,x])=>{ acc += x.krw; const wd = d.length===10 ? '일월화수목금토'[new Date(d+'T00:00').getDay()] : '';
+      return `<tr><td>${d} ${wd}</td><td class="n">${x.items}</td><td class="n">${won(x.krw)}</td><td><div class="bar" style="width:${(x.krw/max*100).toFixed(1)}%"></div></td><td class="n">${won(acc)}</td></tr>`; }).join('')}</table>`;
+}
+
+function etcPane(a){
+  let h = `<h3>분납·재결제</h3>`;
+  if(a.repeatBuyers.length){
+    h += `<p class="meta">두 번 이상 결제한 사람 ${a.repeatBuyers.length}명 · 두 번째 이후 결제 ${a.repeatItems}건 ${won(a.repeatKrw)} (매출에는 전부 포함)</p>
+      <table><tr><th>이름</th><th>결제일</th><th class="n">합계</th></tr>${a.repeatBuyers.map(b=>`<tr><td>${esc(b.name)}</td><td class="who">${b.rows.map(r=>r.date.slice(0,10)).sort().join(', ')}</td><td class="n">${won(b.krw)}</td></tr>`).join('')}</table>`;
+  } else h += `<p class="meta">없어요.</p>`;
+  h += `<h3>다른 상품과 묶음 구매</h3>`;
+  if(a.bundles.length){
+    h += `<p class="meta">${a.bundles.length}건 · 이 강의 금액만 합산했어요 (주문 전체 금액은 아래 참고)</p>
+      <table><tr><th>이름</th><th>국가</th><th class="n">이 강의</th><th class="n">주문 전체 상품금액</th></tr>${a.bundles.map(r=>`<tr><td>${esc(r.name)}</td><td>${CHANNELS[r.channel].label}</td><td class="n">${fmtOrig(r.amt,CHANNELS[r.channel].cur)}${CHANNELS[r.channel].sym}</td><td class="n">${fmtOrig(r.itemsTotal,CHANNELS[r.channel].cur)}${CHANNELS[r.channel].sym}</td></tr>`).join('')}</table>`;
+  } else h += `<p class="meta">없어요.</p>`;
+  return h;
+}
+
+function productTable(a){
+  let h = `<table><tr><th>국가</th><th>상품명</th><th class="n">건수</th><th class="n">금액(원래 통화)</th><th class="n">원화</th></tr>`;
+  for(const k of ORDER){
+    const c = a.ch[k]; if(!c) continue; const info = CHANNELS[k];
+    for(const [p,v] of Object.entries(c.products).sort((x,y)=>y[1].krw-x[1].krw))
+      h += `<tr><td>${info.label}</td><td>${esc(p)}</td><td class="n">${v.items}</td><td class="n">${fmtOrig(v.orig,info.cur)}${info.sym}</td><td class="n">${won(v.krw)}</td></tr>`;
+  }
+  return h + `</table>`;
 }
 
 function render(){
@@ -206,33 +419,39 @@ function render(){
   if(!files.length){ $('reportCard').classList.add('hidden'); return; }
   const results = files.map(f => ({f, a: analyze(f.rows)}));
   const grand = results.reduce((s,x)=>s+x.a.total,0);
-  if(results.length>1){
-    out.insertAdjacentHTML('beforeend', `<div class="card grand"><div><div class="lbl">전체 합계 (${results.length}개 파일)</div><div class="num">${fmt(Math.round(grand))}원</div></div><button id="clear">파일 모두 지우기</button></div>`);
-  }
+  if(results.length>1)
+    out.insertAdjacentHTML('beforeend', `<div class="card grand"><div><div class="lbl">전체 합계 (${results.length}개 파일)</div><div class="num">${won(grand)}</div></div><button id="clear">파일 모두 지우기</button></div>`);
   for(const [i,{f,a}] of results.entries()){
     const st = Object.entries(a.status).map(([k,v])=>`${k} ${v}`).join(' · ');
     let html = `<div class="card"><div class="file-head"><div><h2>${esc(f.name)}</h2>
-      <div class="file-meta">${a.items}건 · ${a.people}명 · ${a.dmin?a.dmin.slice(0,10):''} ~ ${a.dmax?a.dmax.slice(0,16):''} · ${st}</div></div>
-      <div style="text-align:right"><div class="total">${fmt(Math.round(a.total))}원</div><button data-rm="${i}" style="margin-top:4px;font-size:12px;padding:4px 10px">빼기</button></div></div><div class="chans">`;
+      <div class="meta">${a.items}건 · ${a.people}명 · ${a.dmin?a.dmin.slice(0,10):''} ~ ${a.dmax?a.dmax.slice(0,16):''} · ${st}</div></div>
+      <div style="text-align:right"><div class="total">${won(a.total)}</div><button class="small" data-rm="${i}" style="margin-top:4px">빼기</button></div></div><div class="chans">`;
     for(const k of ORDER){
       const c = a.ch[k]; if(!c) continue; const info = CHANNELS[k];
       html += `<div class="chan" style="--c:${info.color}"><div class="name">📍 ${info.label} (${k}) ${c.items}건</div>
-        <div class="krw">${fmt(Math.round(c.krw))}원</div>
+        <div class="krw">${won(c.krw)}</div>
         <div class="orig">${info.cur==='KRW'?'':`${fmtOrig(c.orig,info.cur)}${info.sym}`}${c.playlist?` · 플리반 −${fmt(c.playlist*PLAYLIST_KRW)}원`:''}</div></div>`;
     }
-    html += `</div>`;
-    html += `<details><summary>상품별 보기</summary><table><tr><th>국가</th><th>상품명</th><th class="n">건수</th><th class="n">금액(원래 통화)</th><th class="n">원화</th></tr>`;
-    for(const k of ORDER){
-      const c = a.ch[k]; if(!c) continue; const info = CHANNELS[k];
-      for(const [p,v] of Object.entries(c.products).sort((x,y)=>y[1].orig-x[1].orig)){
-        html += `<tr><td>${info.label}</td><td>${esc(p)}</td><td class="n">${v.items}</td><td class="n">${fmtOrig(v.orig,info.cur)}${info.sym}</td><td class="n">${fmt(Math.round(v.orig*rate(info.cur)))}원</td></tr>`;
-      }
-    }
-    html += `</table></details>`;
+    html += `</div>
+      <div class="tabs" data-f="${i}">
+        <button class="tab on" data-p="seg">구매자 구분</button><button class="tab" data-p="disc">할인 유형</button>
+        <button class="tab" data-p="daily">일자별</button><button class="tab" data-p="etc">분납·묶음</button><button class="tab" data-p="prod">상품별</button>
+      </div>
+      <div class="pane on" data-p="seg">${segTable(a)}</div>
+      <div class="pane" data-p="disc">${discTable(a)}</div>
+      <div class="pane" data-p="daily">${dailyTable(a)}</div>
+      <div class="pane" data-p="etc">${etcPane(a)}</div>
+      <div class="pane" data-p="prod">${productTable(a)}</div>`;
     if(a.notes.length) html += `<div class="notes">${a.notes.map(n=>`<div class="note ${n.t==='info'?'info':''}">${esc(n.s)}</div>`).join('')}</div>`;
-    html += `</div>`;
-    out.insertAdjacentHTML('beforeend', html);
+    out.insertAdjacentHTML('beforeend', html + `</div>`);
   }
+  out.querySelectorAll('.tabs').forEach(t=>{
+    const card = t.parentElement;
+    t.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+      t.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on', x===b));
+      card.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on', p.dataset.p===b.dataset.p));
+    });
+  });
   out.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{files.splice(+b.dataset.rm,1);render();});
   const cl = $('clear'); if(cl) cl.onclick=()=>{files.length=0;render();};
   $('report').value = buildReport(results, grand);
@@ -247,37 +466,42 @@ function buildReport(results, grand){
     for(const k of ORDER){
       const c = a.ch[k]; if(!c) continue; const info = CHANNELS[k];
       const orig = info.cur==='KRW' ? '' : ` ${fmtOrig(c.orig,info.cur)}${info.sym} ≈`;
-      L.push(`📍 ${info.label} (${k}) ${c.items}건:${orig} ${fmt(Math.round(c.krw))}원${c.playlist?` (플리반 ${c.playlist}건 −${fmt(c.playlist*PLAYLIST_KRW)}원 반영)`:''}`);
+      L.push(`📍 ${info.label} (${k}) ${c.items}건:${orig} ${won(c.krw)}${c.playlist?` (플리반 ${c.playlist}건 −${fmt(c.playlist*PLAYLIST_KRW)}원 반영)`:''}`);
     }
-    L.push(`합계: 약 ${fmt(Math.round(a.total))}원`);
+    L.push(`합계: 약 ${won(a.total)}`);
+    if(IDX){
+      L.push('구매자 구분:');
+      for(const s of SEGMENTS){ const x = a.seg[s.key]; if(x) L.push(`- ${s.label} ${x.people}명 ${won(x.krw)} (${(x.krw/a.total*100).toFixed(1)}%)`); }
+    }
     L.push('');
   }
-  if(results.length>1){ L.push(`전체 합계: 약 ${fmt(Math.round(grand))}원`); L.push(''); }
+  if(results.length>1){ L.push(`전체 합계: 약 ${won(grand)}`); L.push(''); }
   L.push(`적용 환율: 1달러 = ${fmt(usd,2)}원, 100엔 = ${fmt(jpy,2)}원`);
   return L.join('\n');
 }
 
-function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
-
 async function handle(list){
   for(const file of list){
-    try{
-      const buf = await file.arrayBuffer();
-      files.push({name: file.name, rows: parseSheet(buf)});
-    }catch(e){ alert(`${file.name} 파일을 못 읽었어요: ${e.message}`); }
+    try{ files.push({name: file.name, rows: parseSheet(await file.arrayBuffer())}); }
+    catch(e){ alert(`${file.name} 파일을 못 읽었어요: ${e.message}`); }
   }
   render();
 }
 
-const drop = $('drop');
-['dragenter','dragover'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('over');}));
-['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('over');}));
-drop.addEventListener('drop', ev=>handle(ev.dataTransfer.files));
+function wireDrop(el, onFiles){
+  ['dragenter','dragover'].forEach(e=>el.addEventListener(e,ev=>{ev.preventDefault();el.classList.add('over');}));
+  ['dragleave','drop'].forEach(e=>el.addEventListener(e,ev=>{ev.preventDefault();el.classList.remove('over');}));
+  el.addEventListener('drop', ev=>onFiles(ev.dataTransfer.files));
+}
+wireDrop($('drop'), handle);
+wireDrop($('rosterDrop'), fl=>fl[0]&&handleRoster(fl[0]));
 $('file').addEventListener('change', ev=>{handle(ev.target.files); ev.target.value='';});
+$('rosterFile').addEventListener('change', ev=>{ev.target.files[0]&&handleRoster(ev.target.files[0]); ev.target.value='';});
 ['usd','jpy'].forEach(id=>$(id).addEventListener('input', render));
 ['optPlaylist','optCancel','optAddon'].forEach(id=>$(id).addEventListener('change', render));
 $('refresh').onclick = loadRates;
 $('copy').onclick = async ()=>{ await navigator.clipboard.writeText($('report').value); $('copy').textContent='복사됨'; setTimeout(()=>$('copy').textContent='복사',1200); };
+loadSavedRoster();
 loadRates();
 </script>
 </body>
