@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>강의 매출 정리기</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#fff; --ink:#1b1d22; --sub:#6b7180; --line:#e4e6eb;
+    --accent:#2f5bea; --accent-soft:#eaf0ff; --warn:#b45309; --warn-soft:#fff6e6;
+    --kr:#2f5bea; --jp:#d9480f; --cn:#c92a2a; --us:#2b8a3e;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.5}
+  .wrap{max-width:1040px;margin:0 auto;padding:32px 20px 80px}
+  h1{font-size:24px;margin:0 0 4px}
+  .lead{color:var(--sub);margin:0 0 24px;font-size:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+  .drop{display:block;border:2px dashed #c3c8d4;border-radius:14px;background:#fff;padding:36px 20px;text-align:center;cursor:pointer;transition:.15s}
+  .drop.over{border-color:var(--accent);background:var(--accent-soft)}
+  .drop b{font-size:17px}
+  .drop p{margin:6px 0 0;color:var(--sub);font-size:13px}
+  .rates{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
+  .rates label{font-size:13px;color:var(--sub);display:flex;flex-direction:column;gap:4px}
+  .rates input{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;width:150px}
+  .rates .meta{font-size:12px;color:var(--sub)}
+  button{font:inherit;font-size:14px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 14px;cursor:pointer}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button:hover{filter:brightness(.97)}
+  .opts{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin-top:14px}
+  .grand{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+  .grand .num{font-size:32px;font-weight:700;font-variant-numeric:tabular-nums}
+  .grand .lbl{color:var(--sub);font-size:13px}
+  .file-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:12px}
+  .file-head h2{font-size:17px;margin:0}
+  .file-head .total{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+  .file-meta{font-size:12px;color:var(--sub)}
+  .chans{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+  .chan{border:1px solid var(--line);border-radius:10px;padding:12px 14px;border-left:4px solid var(--c)}
+  .chan .name{font-size:13px;color:var(--sub)}
+  .chan .krw{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+  .chan .orig{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+  details{margin-top:12px}
+  summary{cursor:pointer;font-size:14px;color:var(--accent)}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+  td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .notes{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+  .note{font-size:13px;background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:8px 12px}
+  .note.info{background:var(--accent-soft);color:#1e3a8a}
+  textarea{width:100%;min-height:220px;font:13px/1.6 ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:8px;padding:12px}
+  .privacy{font-size:12px;color:var(--sub);margin-top:24px;text-align:center}
+  .hidden{display:none}
+  .row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>강의 매출 정리기</h1>
+  <p class="lead">아임웹 주문내역 엑셀(기본_양식)을 놓으면 판매채널 국가별로 매출을 정리해요. 파일 여러 개를 한 번에 놓아도 돼요.</p>
+
+  <label class="drop" id="drop">
+    <input type="file" id="file" accept=".xlsx,.xls,.csv" multiple hidden>
+    <b>엑셀 파일을 여기로 끌어다 놓거나 클릭해서 선택</b>
+    <p>A열 판매채널 · X열 품목실결제가 기준 / 한국어=원 · 일본어=엔 · 중국어·영문=달러</p>
+  </label>
+
+  <div class="card" style="margin-top:16px">
+    <div class="rates">
+      <label>1달러 = 원<input id="usd" type="number" step="0.01"></label>
+      <label>100엔 = 원<input id="jpy" type="number" step="0.01"></label>
+      <button id="refresh">오늘 환율 다시 불러오기</button>
+      <span class="meta" id="rateMeta">환율 불러오는 중…</span>
+    </div>
+    <div class="opts">
+      <label><input type="checkbox" id="optPlaylist" checked> AI 플레이리스트반 옵션 건당 99,000원 차감</label>
+      <label><input type="checkbox" id="optCancel"> 취소·반품 사유 적힌 행 빼기</label>
+      <label><input type="checkbox" id="optAddon"> 옵션 추가금(예: +10,000円) 빼기</label>
+    </div>
+  </div>
+
+  <div id="results"></div>
+
+  <div class="card hidden" id="reportCard">
+    <div class="row"><b>복사용 보고 텍스트</b><button class="primary" id="copy">복사</button></div>
+    <textarea id="report" readonly></textarea>
+  </div>
+
+  <p class="privacy">파일은 이 브라우저 안에서만 읽고 계산해요. 어디에도 업로드되거나 저장되지 않아요. 환율은 open.er-api.com 기준이고 직접 고쳐 넣을 수 있어요.</p>
+</div>
+
+<script>
+const CHANNELS = {
+  '감성사운드':      {label:'한국', cur:'KRW', sym:'원', color:'var(--kr)'},
+  'カムソンサウンド': {label:'일본', cur:'JPY', sym:'엔', color:'var(--jp)'},
+  '感性声音':        {label:'중국', cur:'USD', sym:'달러', color:'var(--cn)'},
+  'Gamsung Sound':   {label:'미국', cur:'USD', sym:'달러', color:'var(--us)'},
+};
+const ORDER = ['감성사운드','カムソンサウンド','感性声音','Gamsung Sound'];
+const PLAYLIST_KRW = 99000;
+const COLS = { channel:['판매채널',0], orderNo:['주문번호',1], status:['주문상태',2], name:['주문자 이름',8],
+  email:['주문자 이메일',9], phone:['주문자 번호',10], product:['상품명',17], option:['옵션명',18], paid:['품목실결제가',23],
+  cancel1:['취소사유',32], cancel2:['반품사유',33], cancel3:['취소상세사유',34], cancel4:['반품 상세사유',35], date:['주문일',36] };
+
+const files = []; // {name, rows}
+const $ = id => document.getElementById(id);
+
+function fmt(n, d=0){ return Number(n).toLocaleString('ko-KR',{minimumFractionDigits:d, maximumFractionDigits:d}); }
+function fmtOrig(n, cur){ return cur==='USD' ? fmt(n, Number.isInteger(n)?0:2) : fmt(n); }
+function clean(s){ return String(s ?? '').replace(/ /g,' ').trim(); }
+
+function rate(cur){
+  if(cur==='KRW') return 1;
+  if(cur==='USD') return parseFloat($('usd').value)||0;
+  if(cur==='JPY') return (parseFloat($('jpy').value)||0)/100;
+}
+
+async function loadRates(){
+  $('rateMeta').textContent = '환율 불러오는 중…';
+  try{
+    const r = await fetch('https://open.er-api.com/v6/latest/USD');
+    const d = await r.json();
+    const krw = d.rates.KRW, jpy = d.rates.JPY;
+    $('usd').value = krw.toFixed(2);
+    $('jpy').value = (krw/jpy*100).toFixed(2);
+    const t = new Date(d.time_last_update_unix*1000);
+    $('rateMeta').textContent = `기준: ${t.toLocaleString('ko-KR')} (open.er-api.com)`;
+  }catch(e){
+    $('rateMeta').textContent = '환율을 못 불러왔어요. 직접 입력해 주세요.';
+  }
+  render();
+}
+
+function parseSheet(buf){
+  const wb = XLSX.read(buf, {type:'array', cellDates:false});
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const aoa = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:null});
+  const header = (aoa[0]||[]).map(clean);
+  const idx = {};
+  for(const [k,[h,fallback]] of Object.entries(COLS)){
+    const i = header.indexOf(h);
+    idx[k] = i>=0 ? i : fallback;
+  }
+  const rows = [];
+  for(const r of aoa.slice(1)){
+    if(!r || r[idx.channel]==null || clean(r[idx.channel])==='') continue;
+    const g = k => r[idx[k]];
+    rows.push({
+      channel: clean(g('channel')), orderNo: clean(g('orderNo')), status: clean(g('status')),
+      name: clean(g('name')), email: clean(g('email')), phone: clean(g('phone')),
+      product: clean(g('product')), option: clean(g('option')),
+      paid: parseFloat(String(g('paid')??0).replace(/,/g,''))||0,
+      cancel: [g('cancel1'),g('cancel2'),g('cancel3'),g('cancel4')].map(clean).filter(Boolean).join(' / '),
+      date: typeof g('date')==='number' ? XLSX.SSF.format('yyyy-mm-dd hh:mm', g('date')) : clean(g('date')),
+    });
+  }
+  return rows;
+}
+
+function addonOf(option){
+  // e.g. "(+10,000円)", "(+10,000원)", "(+$20)"
+  const m = option.match(/\(\s*\+\s*\$?\s*([\d,\.]+)\s*(円|엔|원|달러|USD)?\s*\)/);
+  return m ? parseFloat(m[1].replace(/,/g,'')) : 0;
+}
+
+function analyze(rows){
+  const optPl = $('optPlaylist').checked, optCancel = $('optCancel').checked, optAddon = $('optAddon').checked;
+  const ch = {}; const notes = []; const unknown = {};
+  const cancelled = [], playlist = [], addons = [];
+  const people = new Map(); const status = {};
+  let dmin = null, dmax = null;
+  for(const r of rows){
+    const info = CHANNELS[r.channel];
+    if(!info){ unknown[r.channel]=(unknown[r.channel]||0)+1; continue; }
+    if(r.cancel){ cancelled.push(r); if(optCancel) continue; }
+    const c = ch[r.channel] ??= {items:0, orig:0, playlist:0, addonOrig:0, products:{}};
+    let amt = r.paid;
+    const add = addonOf(r.option);
+    if(add){ addons.push({...r, add}); if(optAddon){ amt -= add; c.addonOrig += add; } }
+    c.items++; c.orig += amt;
+    const p = c.products[r.product] ??= {items:0, orig:0};
+    p.items++; p.orig += amt;
+    if(r.option.includes('플레이리스트')){ playlist.push(r); if(optPl) c.playlist++; }
+    const key = (r.name+'|'+(r.phone||r.email)).toLowerCase();
+    people.set(key, (people.get(key)||0)+1);
+    status[r.status||'(없음)'] = (status[r.status||'(없음)']||0)+1;
+    if(r.date){ if(!dmin||r.date<dmin) dmin=r.date; if(!dmax||r.date>dmax) dmax=r.date; }
+  }
+  let total = 0;
+  for(const [k,c] of Object.entries(ch)){
+    c.krw = c.orig * rate(CHANNELS[k].cur) - c.playlist*PLAYLIST_KRW;
+    total += c.krw;
+  }
+  const repeat = [...people.values()].filter(v=>v>1).length;
+  if(Object.keys(unknown).length) notes.push({t:'warn', s:'정의 안 된 판매채널은 합산에서 뺐어요: '+Object.entries(unknown).map(([k,v])=>`${k} ${v}건`).join(', ')});
+  if(cancelled.length) notes.push({t:'warn', s:`취소·반품 사유가 적힌 행 ${cancelled.length}건 (${optCancel?'합산에서 뺌':'합산에 포함됨'}): `+cancelled.map(r=>`${r.name} ${fmtOrig(r.paid)}`).join(', ')});
+  if(playlist.length) notes.push({t:'info', s:`AI 플레이리스트반 옵션 ${playlist.length}건 (${optPl?'건당 99,000원 차감':'차감 안 함'}): `+playlist.map(r=>r.name).join(', ')});
+  if(addons.length) notes.push({t:'info', s:`옵션 추가금 있는 주문 ${addons.length}건 (${optAddon?'추가금 뺌':'합산에 포함됨'}): `+addons.map(r=>`${r.name} +${fmt(r.add)}`).join(', ')});
+  if(repeat) notes.push({t:'info', s:`같은 사람이 두 번 이상 결제한 경우 ${repeat}명 (분납·재구매일 수 있어요). 결제 건은 전부 합산했어요.`});
+  return {ch, total, notes, people: people.size, status, dmin, dmax, items: rows.length};
+}
+
+function render(){
+  const out = $('results'); out.innerHTML = '';
+  if(!files.length){ $('reportCard').classList.add('hidden'); return; }
+  const results = files.map(f => ({f, a: analyze(f.rows)}));
+  const grand = results.reduce((s,x)=>s+x.a.total,0);
+  if(results.length>1){
+    out.insertAdjacentHTML('beforeend', `<div class="card grand"><div><div class="lbl">전체 합계 (${results.length}개 파일)</div><div class="num">${fmt(Math.round(grand))}원</div></div><button id="clear">파일 모두 지우기</button></div>`);
+  }
+  for(const [i,{f,a}] of results.entries()){
+    const st = Object.entries(a.status).map(([k,v])=>`${k} ${v}`).join(' · ');
+    let html = `<div class="card"><div class="file-head"><div><h2>${esc(f.name)}</h2>
+      <div class="file-meta">${a.items}건 · ${a.people}명 · ${a.dmin?a.dmin.slice(0,10):''} ~ ${a.dmax?a.dmax.slice(0,16):''} · ${st}</div></div>
+      <div style="text-align:right"><div class="total">${fmt(Math.round(a.total))}원</div><button data-rm="${i}" style="margin-top:4px;font-size:12px;padding:4px 10px">빼기</button></div></div><div class="chans">`;
+    for(const k of ORDER){
+      const c = a.ch[k]; if(!c) continue; const info = CHANNELS[k];
+      html += `<div class="chan" style="--c:${info.color}"><div class="name">📍 ${info.label} (${k}) ${c.items}건</div>
+        <div class="krw">${fmt(Math.round(c.krw))}원</div>
+        <div class="orig">${info.cur==='KRW'?'':`${fmtOrig(c.orig,info.cur)}${info.sym}`}${c.playlist?` · 플리반 −${fmt(c.playlist*PLAYLIST_KRW)}원`:''}</div></div>`;
+    }
+    html += `</div>`;
+    html += `<details><summary>상품별 보기</summary><table><tr><th>국가</th><th>상품명</th><th class="n">건수</th><th class="n">금액(원래 통화)</th><th class="n">원화</th></tr>`;
+    for(const k of ORDER){
+      const c = a.ch[k]; if(!c) continue; const info = CHANNELS[k];
+      for(const [p,v] of Object.entries(c.products).sort((x,y)=>y[1].orig-x[1].orig)){
+        html += `<tr><td>${info.label}</td><td>${esc(p)}</td><td class="n">${v.items}</td><td class="n">${fmtOrig(v.orig,info.cur)}${info.sym}</td><td class="n">${fmt(Math.round(v.orig*rate(info.cur)))}원</td></tr>`;
+      }
+    }
+    html += `</table></details>`;
+    if(a.notes.length) html += `<div class="notes">${a.notes.map(n=>`<div class="note ${n.t==='info'?'info':''}">${esc(n.s)}</div>`).join('')}</div>`;
+    html += `</div>`;
+    out.insertAdjacentHTML('beforeend', html);
+  }
+  out.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{files.splice(+b.dataset.rm,1);render();});
+  const cl = $('clear'); if(cl) cl.onclick=()=>{files.length=0;render();};
+  $('report').value = buildReport(results, grand);
+  $('reportCard').classList.remove('hidden');
+}
+
+function buildReport(results, grand){
+  const L = [];
+  const usd = parseFloat($('usd').value)||0, jpy = parseFloat($('jpy').value)||0;
+  for(const {f,a} of results){
+    L.push(`[${f.name}] ${a.items}건 / ${a.people}명 (${a.dmin?a.dmin.slice(0,10):''} ~ ${a.dmax?a.dmax.slice(0,10):''})`);
+    for(const k of ORDER){
+      const c = a.ch[k]; if(!c) continue; const info = CHANNELS[k];
+      const orig = info.cur==='KRW' ? '' : ` ${fmtOrig(c.orig,info.cur)}${info.sym} ≈`;
+      L.push(`📍 ${info.label} (${k}) ${c.items}건:${orig} ${fmt(Math.round(c.krw))}원${c.playlist?` (플리반 ${c.playlist}건 −${fmt(c.playlist*PLAYLIST_KRW)}원 반영)`:''}`);
+    }
+    L.push(`합계: 약 ${fmt(Math.round(a.total))}원`);
+    L.push('');
+  }
+  if(results.length>1){ L.push(`전체 합계: 약 ${fmt(Math.round(grand))}원`); L.push(''); }
+  L.push(`적용 환율: 1달러 = ${fmt(usd,2)}원, 100엔 = ${fmt(jpy,2)}원`);
+  return L.join('\n');
+}
+
+function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+async function handle(list){
+  for(const file of list){
+    try{
+      const buf = await file.arrayBuffer();
+      files.push({name: file.name, rows: parseSheet(buf)});
+    }catch(e){ alert(`${file.name} 파일을 못 읽었어요: ${e.message}`); }
+  }
+  render();
+}
+
+const drop = $('drop');
+['dragenter','dragover'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('over');}));
+['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('over');}));
+drop.addEventListener('drop', ev=>handle(ev.dataTransfer.files));
+$('file').addEventListener('change', ev=>{handle(ev.target.files); ev.target.value='';});
+['usd','jpy'].forEach(id=>$(id).addEventListener('input', render));
+['optPlaylist','optCancel','optAddon'].forEach(id=>$(id).addEventListener('change', render));
+$('refresh').onclick = loadRates;
+$('copy').onclick = async ()=>{ await navigator.clipboard.writeText($('report').value); $('copy').textContent='복사됨'; setTimeout(()=>$('copy').textContent='복사',1200); };
+loadRates();
+</script>
+</body>
+</html>
