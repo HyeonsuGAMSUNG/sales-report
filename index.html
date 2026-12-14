@@ -322,6 +322,7 @@ function analyze(rows){
   const seg = {};
   for(const b of buyers.values()){
     const cl = classify(b); b.seg = cl.seg; b.classes = cl.classes||[];
+    for(const r of b.rows){ r.seg = b.seg; r.buyerKey = b; }
     if(!b.seg) continue;
     const s = seg[b.seg] ??= {people:0, items:0, krw:0, byCh:{}, list:[]};
     s.people++; s.items += b.rows.length; s.krw += b.krw; s.list.push(b);
@@ -358,7 +359,7 @@ function analyze(rows){
   if(addons.length) notes.push({t:'info', s:`옵션 추가금 있는 주문 ${addons.length}건 (${optAddon?'추가금 뺌':'합산에 포함됨'}): `+addons.map(r=>`${r.name} +${fmt(r.add)}`).join(', ')});
   if(!IDX) notes.push({t:'info', s:'명단 파일을 놓으면 구매자 구분(현 수강 정규생·졸업생·초급·신규 등)이 나와요.'});
 
-  return {ch, total, seg, disc, daily, repeatBuyers, repeatKrw, repeatItems, bundles, status, dmin, dmax,
+  return {kept, ch, total, seg, disc, daily, repeatBuyers, repeatKrw, repeatItems, bundles, status, dmin, dmax,
           items: kept.length, people: buyers.size, notes};
 }
 
@@ -385,6 +386,39 @@ function discTable(a){
   return `<table><tr><th>할인 유형 (상품명 대괄호)</th><th>국가</th><th class="n">건수</th><th class="n">매출</th><th class="n">비중</th><th class="n">건당</th></tr>${
     list.map(([k,d])=>`<tr><td>${esc(k)}</td><td>${[...d.ch].join(', ')}</td><td class="n">${d.items}</td><td class="n">${won(d.krw)}</td><td class="n">${(d.krw/a.total*100).toFixed(1)}%</td><td class="n">${won(d.krw/d.items)}</td></tr>`).join('')}</table>
     <p class="meta">대괄호가 없는 상품은 "일반 상품"이에요. 등급·쿠폰 할인은 상품명에 안 나와서 여기선 안 나눠져요.</p>`;
+}
+
+// 월별: 매출 + 그 달 구매자 중 신규 비중
+const SEG_GROUPS = [
+  {label:'신규', keys:['new']},
+  {label:'정규 (수강·졸업)', keys:['regNow','regGrad']},
+  {label:'초급만', keys:['begNow','begGrad']},
+  {label:'기타 (해지·확인필요·직원)', keys:['cancel','check','staff']},
+];
+function monthStats(rows){
+  const m = {};
+  for(const r of rows){
+    const k = (r.date||'').slice(0,7) || '(날짜 없음)';
+    const x = m[k] ??= {items:0, krw:0, byCh:{}, buyers:new Set(), seg:{}};
+    x.items++; x.krw += r.krw; x.byCh[r.channel] = (x.byCh[r.channel]||0) + r.krw; x.buyers.add(r.buyerKey);
+    if(r.seg){ const s = x.seg[r.seg] ??= {buyers:new Set(), krw:0}; s.buyers.add(r.buyerKey); s.krw += r.krw; }
+  }
+  return Object.entries(m).sort((a,b)=>a[0]<b[0]?-1:1);
+}
+function monthTable(rows){
+  const months = monthStats(rows);
+  const chs = ORDER.filter(k=>rows.some(r=>r.channel===k));
+  const max = Math.max(...months.map(([,x])=>x.krw), 1);
+  const grp = (x,g) => g.keys.reduce((s,k)=>({n:s.n+(x.seg[k]?.buyers.size||0), krw:s.krw+(x.seg[k]?.krw||0)}), {n:0,krw:0});
+  let h = `<table><tr><th>월</th><th class="n">건수</th><th class="n">인원</th>${chs.map(k=>`<th class="n">${CHANNELS[k].label}</th>`).join('')}<th class="n">합계</th><th style="width:18%"></th>${IDX?SEG_GROUPS.map(g=>`<th class="n">${g.label}</th>`).join(''):''}</tr>`;
+  for(const [mo,x] of months){
+    h += `<tr><td>${mo}</td><td class="n">${x.items}</td><td class="n">${x.buyers.size}명</td>${chs.map(k=>`<td class="n">${x.byCh[k]?won(x.byCh[k]):'-'}</td>`).join('')}<td class="n"><b>${won(x.krw)}</b></td><td><div class="bar" style="width:${(x.krw/max*100).toFixed(1)}%"></div></td>${
+      IDX?SEG_GROUPS.map(g=>{ const v = grp(x,g); return `<td class="n">${v.n?`${v.n}명 · ${won(v.krw)}<div class="who">${(v.krw/x.krw*100).toFixed(0)}%</div>`:'-'}</td>`; }).join(''):''}</tr>`;
+  }
+  h += `</table>`;
+  if(!IDX) h += `<p class="meta">명단을 열면 달마다 신규·정규·초급 구매자가 나눠서 나와요.</p>`;
+  else h += `<p class="meta">인원은 그 달에 결제한 사람 수예요. 분납처럼 여러 달에 결제한 사람은 달마다 한 번씩 세요. 신규 = 정규·초급 명단에 없는 사람.</p>`;
+  return h;
 }
 
 function dailyTable(a){
@@ -426,7 +460,8 @@ function render(){
   const results = files.map(f => ({f, a: analyze(f.rows)}));
   const grand = results.reduce((s,x)=>s+x.a.total,0);
   if(results.length>1)
-    out.insertAdjacentHTML('beforeend', `<div class="card grand"><div><div class="lbl">전체 합계 (${results.length}개 파일)</div><div class="num">${won(grand)}</div></div><button id="clear">파일 모두 지우기</button></div>`);
+    out.insertAdjacentHTML('beforeend', `<div class="card"><div class="grand"><div><div class="lbl">전체 합계 (${results.length}개 파일)</div><div class="num">${won(grand)}</div></div><button id="clear">파일 모두 지우기</button></div>
+      <details><summary>전체 파일 월별 보기</summary>${monthTable(results.flatMap(x=>x.a.kept))}</details></div>`);
   for(const [i,{f,a}] of results.entries()){
     const st = Object.entries(a.status).map(([k,v])=>`${k} ${v}`).join(' · ');
     let html = `<div class="card"><div class="file-head"><div><h2>${esc(f.name)}</h2>
@@ -440,10 +475,11 @@ function render(){
     }
     html += `</div>
       <div class="tabs" data-f="${i}">
-        <button class="tab on" data-p="seg">구매자 구분</button><button class="tab" data-p="disc">할인 유형</button>
+        <button class="tab on" data-p="seg">구매자 구분</button><button class="tab" data-p="month">월별</button><button class="tab" data-p="disc">할인 유형</button>
         <button class="tab" data-p="daily">일자별</button><button class="tab" data-p="etc">분납·묶음</button><button class="tab" data-p="prod">상품별</button>
       </div>
       <div class="pane on" data-p="seg">${segTable(a)}</div>
+      <div class="pane" data-p="month">${monthTable(a.kept)}</div>
       <div class="pane" data-p="disc">${discTable(a)}</div>
       <div class="pane" data-p="daily">${dailyTable(a)}</div>
       <div class="pane" data-p="etc">${etcPane(a)}</div>
@@ -478,6 +514,14 @@ function buildReport(results, grand){
     if(IDX){
       L.push('구매자 구분:');
       for(const s of SEGMENTS){ const x = a.seg[s.key]; if(x) L.push(`- ${s.label} ${x.people}명 ${won(x.krw)} (${(x.krw/a.total*100).toFixed(1)}%)`); }
+    }
+    const months = monthStats(a.kept);
+    if(months.length>1){
+      L.push('월별:');
+      for(const [mo,x] of months){
+        const nw = x.seg.new;
+        L.push(`- ${mo}: ${x.items}건 ${x.buyers.size}명 ${won(x.krw)}${IDX&&nw?` (신규 ${nw.buyers.size}명 ${won(nw.krw)})`:''}`);
+      }
     }
     L.push('');
   }
